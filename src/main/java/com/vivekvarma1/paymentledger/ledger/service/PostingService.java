@@ -83,6 +83,106 @@ public class PostingService {
         return post(LedgerTransactionType.DEPOSIT, FUNDING_ACCOUNT_ID, walletId, amountPaise);
     }
     @Transactional(propagation = Propagation.MANDATORY)
+    public LedgerTransaction postWithdrawal(
+            UUID userId,
+            UUID walletId,
+            long amountPaise
+    ) {
+        if (userId == null || walletId == null) {
+            throw new IllegalArgumentException(
+                    "User ID and wallet ID are required"
+            );
+        }
+
+        if (amountPaise <= 0) {
+            throw new IllegalArgumentException(
+                    "Withdrawal amount must be positive"
+            );
+        }
+
+        UUID fundingId = UUID.fromString(
+                "00000000-0000-0000-0000-000000000001"
+        );
+
+        if (walletId.equals(fundingId)) {
+            throw new IllegalArgumentException("Invalid wallet");
+        }
+
+        // Always acquire both locks in UUID order.
+        boolean walletFirst = walletId.compareTo(fundingId) < 0;
+
+        Account first = lockAccount(
+                walletFirst ? walletId : fundingId
+        );
+
+        Account second = lockAccount(
+                walletFirst ? fundingId : walletId
+        );
+
+        Account wallet = walletFirst ? first : second;
+        Account funding = walletFirst ? second : first;
+
+        // Verify ownership.
+        if (wallet.getType() != AccountType.WALLET
+                || !userId.equals(wallet.getUserId())) {
+            throw new IllegalArgumentException(
+                    "Wallet is unavailable"
+            );
+        }
+
+        if (wallet.getStatus() != AccountStatus.ACTIVE) {
+            throw new IllegalStateException(
+                    "Wallet must be active"
+            );
+        }
+
+        if (funding.getType() != AccountType.FUNDING
+                || funding.getStatus() != AccountStatus.ACTIVE) {
+            throw new IllegalStateException(
+                    "Funding account is unavailable"
+            );
+        }
+
+        if (wallet.getCurrency() != funding.getCurrency()) {
+            throw new IllegalArgumentException(
+                    "Currency mismatch"
+            );
+        }
+
+        // Check available funds only after acquiring both locks.
+        BigDecimal balance =
+                entryRepository.getBalancePaise(walletId);
+
+        if (balance.compareTo(BigDecimal.valueOf(amountPaise)) < 0) {
+            throw new IllegalStateException("Insufficient funds");
+        }
+
+        LedgerTransaction transaction =
+                transactionRepository.saveAndFlush(
+                        new LedgerTransaction(
+                                LedgerTransactionType.WITHDRAWAL,
+                                walletId,
+                                fundingId,
+                                amountPaise
+                        )
+                );
+
+        entryRepository.saveAll(List.of(
+                new LedgerEntry(
+                        transaction.getId(),
+                        walletId,
+                        -amountPaise
+                ),
+                new LedgerEntry(
+                        transaction.getId(),
+                        fundingId,
+                        amountPaise
+                )
+        ));
+
+        return transaction;
+    }
+    @Transactional(propagation = Propagation.MANDATORY)
     LedgerTransaction postTransferReversal(
             UUID sourceAccountId,
             UUID destinationAccountId,
