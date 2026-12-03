@@ -23,6 +23,23 @@ spring:
     docker:
       compose:
         enabled: false
+  data:
+    redis:
+          url: ${REDIS_URL:redis://localhost:6379}
+          connect-timeout: 2s
+          timeout: 2s
+  mail:
+    host: ${MAIL_HOST:localhost}
+        port: ${MAIL_PORT:587}
+        username: ${MAIL_USERNAME:}
+        password: ${MAIL_PASSWORD:}
+        properties:
+          mail.smtp.auth: true
+          mail.smtp.starttls.enable: true
+          mail.smtp.starttls.required: true
+          mail.smtp.connectiontimeout: 5000
+          mail.smtp.timeout: 5000
+          mail.smtp.writetimeout: 5000
 app:
   razorpay:
     enabled: ${RAZORPAY_ENABLED:false}
@@ -39,6 +56,11 @@ app:
       enabled: ${WITHDRAWAL_SAGA_ENABLED:false}
     simulated-outcome: ${WITHDRAWAL_SIMULATED_OUTCOME:SUCCEEDED}
     poll-delay-ms: 2000
+  auth:
+    otp:
+      enabled: ${OTP_ENABLED:false}
+      secret: ${OTP_SECRET:}
+      from: ${MAIL_FROM:}
 
 kafka:
    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
