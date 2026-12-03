@@ -1,0 +1,60 @@
+
+# Maven
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# Spring Tool Suite (STS) / Eclipse
+.apt_generated/
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+
+# NetBeans
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# VS Code
+.vscode/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Local configurations
+application-local.yaml
+application-local.yml
+application-local.properties
+
+# Logs
+*.log
+logs/
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.jks
+
+# OS files
+.DS_Store
+Thumbs.db

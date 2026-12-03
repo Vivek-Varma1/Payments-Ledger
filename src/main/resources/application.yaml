@@ -1,0 +1,53 @@
+spring:
+  application:
+    name: paymentledger
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 0
+      connection-timeout: 15000
+      idle-timeout: 120000
+      max-lifetime: 1800000
+      initialization-fail-timeout: 20000
+      pool-name: HikariCP-PaymentLedgerPool
+    flyway:
+      enabled: true
+      locations: classpath:db/migration
+    jpa:
+      hibernate:
+        ddl-auto: validate
+    docker:
+      compose:
+        enabled: false
+app:
+  razorpay:
+    enabled: ${RAZORPAY_ENABLED:false}
+    key-id: ${RAZORPAY_KEY_ID:}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
+  outbox:
+    enabled: ${OUTBOX_ENABLED:false}
+    topic: ${OUTBOX_TOPIC:ledger.events.v1}
+    poll-delay-ms: ${OUTBOX_POLL_DELAY_MS:1000}
+    consumer-enabled: ${OUTBOX_CONSUMER_ENABLED:false}
+
+kafka:
+   bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+   producer:
+     acks: all
+     key-serializer: org.apache.kafka.common.serialization.StringSerializer
+     value-serializer: org.apache.kafka.common.serialization.StringSerializer
+     properties:
+       "[enable.idempotence]": true
+       "[max.block.ms]": 3000
+       "[request.timeout.ms]": 3000
+       "[delivery.timeout.ms]": 10000
+   consumer:
+     enable-auto-commit: false
+     auto-offset-reset: earliest
+     max-poll-records: 20
+     key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+     value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
