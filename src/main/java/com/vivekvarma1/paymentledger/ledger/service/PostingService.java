@@ -265,6 +265,79 @@ public class PostingService {
 
         return reversal;
     }
+    @Transactional(propagation = Propagation.MANDATORY)
+    public LedgerTransaction postWithdrawalCompensation(
+            UUID walletId,
+            long amountPaise
+    ) {
+
+        if (walletId == null || amountPaise <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid compensation request"
+            );
+        }
+
+        UUID fundingId = UUID.fromString(
+                "00000000-0000-0000-0000-000000000001"
+        );
+
+        if (walletId.equals(fundingId)) {
+            throw new IllegalArgumentException("Invalid wallet");
+        }
+
+        boolean walletFirst =
+                walletId.compareTo(fundingId) < 0;
+
+        Account first = lockAccount(
+                walletFirst ? walletId : fundingId
+        );
+
+        Account second = lockAccount(
+                walletFirst ? fundingId : walletId
+        );
+
+        Account wallet = walletFirst ? first : second;
+        Account funding = walletFirst ? second : first;
+
+        if (wallet.getType() != AccountType.WALLET
+                || funding.getType() != AccountType.FUNDING) {
+
+            throw new IllegalArgumentException(
+                    "Invalid compensation accounts"
+            );
+        }
+
+        if (wallet.getCurrency() != funding.getCurrency()) {
+            throw new IllegalArgumentException(
+                    "Currency mismatch"
+            );
+        }
+
+        LedgerTransaction compensation =
+                transactionRepository.saveAndFlush(
+                        new LedgerTransaction(
+                                LedgerTransactionType.REVERSAL,
+                                fundingId,
+                                walletId,
+                                amountPaise
+                        )
+                );
+
+        entryRepository.saveAll(List.of(
+                new LedgerEntry(
+                        compensation.getId(),
+                        fundingId,
+                        -amountPaise
+                ),
+                new LedgerEntry(
+                        compensation.getId(),
+                        walletId,
+                        amountPaise
+                )
+        ));
+
+        return compensation;
+    }
     private LedgerTransaction post(
             LedgerTransactionType type,
             UUID sourceId,

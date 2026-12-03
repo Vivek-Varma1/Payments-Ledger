@@ -28,11 +28,17 @@ app:
     enabled: ${RAZORPAY_ENABLED:false}
     key-id: ${RAZORPAY_KEY_ID:}
     key-secret: ${RAZORPAY_KEY_SECRET:}
+
   outbox:
     enabled: ${OUTBOX_ENABLED:false}
     topic: ${OUTBOX_TOPIC:ledger.events.v1}
     poll-delay-ms: ${OUTBOX_POLL_DELAY_MS:1000}
     consumer-enabled: ${OUTBOX_CONSUMER_ENABLED:false}
+  withdrawal:
+    saga:
+      enabled: ${WITHDRAWAL_SAGA_ENABLED:false}
+    simulated-outcome: ${WITHDRAWAL_SIMULATED_OUTCOME:SUCCEEDED}
+    poll-delay-ms: 2000
 
 kafka:
    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
